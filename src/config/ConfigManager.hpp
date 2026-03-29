@@ -19,6 +19,7 @@ class CConfigManager {
         std::string              order   = "default";
         int                      timeout = 0;
         uint32_t                 id      = 0;
+        uint64_t                 background;
     };
 
     constexpr static const uint32_t SETTING_INVALID = 0;

@@ -9,6 +9,7 @@
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <string>
 #include "../helpers/Logger.hpp"
+#include "../helpers/MiscFunctions.hpp"
 #include "WallpaperMatcher.hpp"
 
 #include <magic.h>
@@ -66,6 +67,7 @@ bool CConfigManager::init() {
     m_config.addSpecialConfigValue("wallpaper", "timeout", Hyprlang::INT{0});
     m_config.addSpecialConfigValue("wallpaper", "order", Hyprlang::STRING{"default"});
     m_config.addSpecialConfigValue("wallpaper", "recursive", Hyprlang::INT{0});
+    m_config.addSpecialConfigValue("wallpaper", "background", Hyprlang::STRING{"rgba(000000FF)"});
 
     m_config.registerHandler(&handleSource, "source", Hyprlang::SHandlerOptions{});
 
@@ -173,7 +175,7 @@ std::vector<CConfigManager::SSetting> CConfigManager::getSettings() {
     result.reserve(keys.size());
 
     for (auto& key : keys) {
-        std::string monitor, fitMode, path, order;
+        std::string monitor, fitMode, path, order, background;
         int         timeout, recursive;
 
         try {
@@ -183,6 +185,7 @@ std::vector<CConfigManager::SSetting> CConfigManager::getSettings() {
             timeout = std::any_cast<Hyprlang::INT>(m_config.getSpecialConfigValue("wallpaper", "timeout", key.c_str()));
             order     = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("wallpaper", "order", key.c_str()));
             recursive = std::any_cast<Hyprlang::INT>(m_config.getSpecialConfigValue("wallpaper", "recursive", key.c_str()));
+            background = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("wallpaper", "background", key.c_str()));
         } catch (...) {
             g_logger->log(LOG_ERR, "Failed parsing wallpaper for key {}", key);
             continue;
@@ -215,7 +218,7 @@ std::vector<CConfigManager::SSetting> CConfigManager::getSettings() {
             }
         }
 
-        result.emplace_back(SSetting{.monitor = std::move(monitor), .fitMode = std::move(fitMode), .paths = std::move(resolvedPaths), .order = std::move(order), .timeout = timeout});
+        result.emplace_back(SSetting{.monitor = std::move(monitor), .fitMode = std::move(fitMode), .paths = std::move(resolvedPaths), .order = std::move(order), .timeout = timeout, .background = configStringToInt(background).value_or(0) });
     }
 
     return result;

@@ -7,6 +7,7 @@
 #include "../config/WallpaperMatcher.hpp"
 
 #include <algorithm>
+#include <hyprtoolkit/palette/Color.hpp>
 #include <random>
 #include <hyprtoolkit/core/Output.hpp>
 
@@ -26,10 +27,11 @@ static std::string_view pruneDesc(const std::string_view& sv) {
 
 class CWallpaperTarget::CImagesData {
   public:
-    CImagesData(Hyprtoolkit::eImageFitMode fitMode, std::vector<std::string> images, const int timeout = 0, std::string order = "default") :
-        fitMode(fitMode), images(std::move(images)), order(std::move(order)), timeout(timeout > 0 ? timeout : 30) {}
+    CImagesData(Hyprtoolkit::eImageFitMode fitMode, std::vector<std::string> images, const int timeout = 0, std::string order = "default", Hyprtoolkit::CHyprColor background = Hyprtoolkit::CHyprColor{0, 0, 0, 1}) :
+        fitMode(fitMode), background(background), images(std::move(images)), order(std::move(order)), timeout(timeout > 0 ? timeout : 30) {}
 
     const Hyprtoolkit::eImageFitMode fitMode;
+    const Hyprtoolkit::CHyprColor    background;
     std::vector<std::string>         images;
     const std::string                order;
     const int                        timeout;
@@ -52,7 +54,7 @@ class CWallpaperTarget::CImagesData {
 };
 
 CWallpaperTarget::CWallpaperTarget(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IOutput> output, const std::vector<std::string>& path, Hyprtoolkit::eImageFitMode fitMode,
-                                   const int timeout, const std::string& order) : m_monitorName(output->port()), m_backend(backend) {
+                                   const int timeout, const std::string& order, Hyprtoolkit::CHyprColor background) : m_monitorName(output->port()), m_backend(backend) {
     static const auto SPLASH_REPLY = HyprlandSocket::getFromSocket("/splash");
 
     static const auto PENABLESPLASH = Hyprlang::CSimpleConfigValue<Hyprlang::INT>(g_config->hyprlang(), "splash");
@@ -73,7 +75,7 @@ CWallpaperTarget::CWallpaperTarget(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoo
 
     m_bg = Hyprtoolkit::CRectangleBuilder::begin()
                ->size({Hyprtoolkit::CDynamicSize::HT_SIZE_PERCENT, Hyprtoolkit::CDynamicSize::HT_SIZE_PERCENT, {1, 1}})
-               ->color([] { return Hyprtoolkit::CHyprColor{0xFF000000}; })
+               ->color([background] { return background; })
                ->commence();
     m_null = Hyprtoolkit::CNullBuilder::begin()->size({Hyprtoolkit::CDynamicSize::HT_SIZE_PERCENT, Hyprtoolkit::CDynamicSize::HT_SIZE_PERCENT, {1, 1}})->commence();
 
@@ -239,7 +241,7 @@ void CUI::targetChanged(const SP<Hyprtoolkit::IOutput>& mon) {
 
     std::erase_if(m_targets, [&mon](const auto& e) { return e->m_monitorName == mon->port(); });
 
-    m_targets.emplace_back(makeShared<CWallpaperTarget>(m_backend, mon, TARGET->get().paths, toFitMode(TARGET->get().fitMode), TARGET->get().timeout, TARGET->get().order));
+    m_targets.emplace_back(makeShared<CWallpaperTarget>(m_backend, mon, TARGET->get().paths, toFitMode(TARGET->get().fitMode), TARGET->get().timeout, TARGET->get().order, TARGET->get().background));
 }
 
 const std::vector<SP<CWallpaperTarget>>& CUI::targets() {
